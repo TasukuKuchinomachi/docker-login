@@ -1,3 +1,5 @@
+use dialoguer::{Select, theme::ColorfulTheme, Input};
+
 mod docker;
 
 #[tokio::main]
@@ -5,7 +7,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = docker::docker_engine::Client::new().await;
     let containers: Vec<docker::container::Container> =
         docker::docker_engine::api::ContainerAPI::get_all(&client).await?;
-    run_docker_exec(&containers[0], "bash")?;
+    let selection = Select::with_theme(&ColorfulTheme::default())
+        .with_prompt("Select a container to exec into")
+        .items(
+            &containers
+                .iter()
+                .map(|c| c.names.join(", "))
+                .collect::<Vec<String>>(),
+        )
+        .default(0)
+        .interact()?;
+    let exec_command: String = Input::new()
+             .with_prompt("exec command?")
+             .interact_text()
+             .unwrap();
+    run_docker_exec(&containers[selection], &exec_command)?;
     Ok(())
 }
 
