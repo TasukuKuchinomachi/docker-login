@@ -1,28 +1,30 @@
-use dialoguer::{Select, theme::ColorfulTheme, Input};
+use dialoguer::{Input, Select, theme::ColorfulTheme};
 
 mod docker;
+use docker::container::Container;
+use docker::docker_engine::api::ContainerAPI;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let client = docker::docker_engine::Client::new().await;
-    let containers: Vec<docker::container::Container> =
-        docker::docker_engine::api::ContainerAPI::get_all(&client).await?;
+    let containers: Vec<docker::container::Container> = collect_containers().await?;
     let selection = Select::with_theme(&ColorfulTheme::default())
         .with_prompt("Select a container to exec into")
-        .items(
-            &containers
-                .iter()
-                .map(|c| c.names.join(", "))
-                .collect::<Vec<String>>(),
-        )
+        .items(&containers)
         .default(0)
         .interact()?;
     let exec_command: String = Input::new()
-             .with_prompt("exec command?")
-             .interact_text()
-             .unwrap();
+        .with_prompt("exec command?")
+        .default(String::from("ash"))
+        .interact_text()
+        .unwrap();
     run_docker_exec(&containers[selection], &exec_command)?;
     Ok(())
+}
+
+async fn collect_containers() -> Result<Vec<Container>, Box<dyn std::error::Error>> {
+    let client = docker::docker_engine::Client::new().await;
+    let containers = ContainerAPI::get_all(&client).await?;
+    Ok(containers)
 }
 
 fn run_docker_exec(
