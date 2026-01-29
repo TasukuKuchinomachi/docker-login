@@ -20,6 +20,7 @@ impl Container {
     pub fn compose_info(&self) -> ComposeInfo {
         ComposeInfo {
             project: self.labels.get("com.docker.compose.project").cloned(),
+            service: self.labels.get("com.docker.compose.service").cloned(),
         }
     }
 }
@@ -45,9 +46,15 @@ impl Display for Container {
 
 pub struct ComposeInfo {
     pub project: Option<String>,
+    pub service: Option<String>,
     // NOTE: label の com.docker.compose.* で取得できるものを列挙していく予定
-    // pub service: Option<String>,
     // pub container_number: Option<String>,
     // pub config_hash: Option<String>,
     // pub version: Option<String>,
+}
+
+impl ComposeInfo {
+    pub fn is_compose_container(&self) -> bool {
+        self.project.is_some()
+    }
 }
