@@ -25,7 +25,7 @@ impl Container {
     }
 }
 
-fn combine_names(names: &Vec<String>) -> String {
+fn combine_names(names: &[String]) -> String {
     let prefix_removed_names: Vec<&str> = names
         .iter()
         .map(|name| name.strip_prefix("/").unwrap_or(name))
